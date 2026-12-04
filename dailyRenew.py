@@ -1,4 +1,6 @@
 import sys
+from datetime import datetime, timezone
+
 import fireWhale
 
 # Recarga diaria por omisión, para las cuentas que no tienen el campo "recarga_diaria" en su
@@ -41,4 +43,14 @@ if __name__ == "__main__":
 
     fireWhale.editaDato("power", parametro, "segundos", segundos)
     origen = "del admin" if fijada is not None else "de la lista"
-    print(f"Servidor {parametro} actualizado a {segundos} s (recarga {origen}).")
+
+    # La hora de esta recarga, para que el admin de splashmix la muestre como "última recarga"
+    # (y avise si una cuenta lleva más de un día sin recargarse). Va después y aparte: si
+    # anotarla falla, el contador ya quedó recargado.
+    nota = ""
+    try:
+        fireWhale.editaDato("power", parametro, "ultima_recarga", datetime.now(timezone.utc))
+    except Exception as error:
+        nota = f" Sin anotar la hora: {type(error).__name__}."
+
+    print(f"Servidor {parametro} actualizado a {segundos} s (recarga {origen}).{nota}")
